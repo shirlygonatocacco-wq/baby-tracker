@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>? Baby Activity Tracker</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #fff5f7; color: #2c2c2c; padding: 16px; min-height: 100vh; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #e75480, #f48fb1);
+  border-radius: 16px; padding: 18px 22px; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.header h1 { color: #fff; font-size: 1.25rem; }
+.header p  { color: rgba(255,255,255,0.85); font-size: 0.8rem; margin-top: 3px; }
+.reset-all {
+  background: rgba(255,255,255,0.2); border: 1.5px solid rgba(255,255,255,0.6);
+  color: #fff; border-radius: 8px; padding: 7px 14px;
+  cursor: pointer; font-size: 0.82rem; font-weight: bold;
+}
+.reset-all:hover { background: rgba(255,255,255,0.3); }
+
+/* Overall progress */
+.overall {
+  background: #fff; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(231,84,128,0.1);
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.overall-label { font-weight: bold; color: #e75480; font-size: 0.9rem; white-space: nowrap; }
+.overall-track { flex: 1; min-width: 120px; background: #fce4ec; border-radius: 20px; height: 14px; overflow: hidden; }
+.overall-fill  { height: 100%; border-radius: 20px; background: linear-gradient(90deg,#e75480,#f48fb1); transition: width 0.4s ease; }
+.overall-pct   { font-size: 1.2rem; font-weight: bold; color: #e75480; white-space: nowrap; }
+
+/* Day nav tabs */
+.day-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.tab {
+  border: 2px solid transparent; border-radius: 20px;
+  padding: 5px 14px; font-size: 0.8rem; font-weight: bold;
+  cursor: pointer; background: #fff; color: #aaa; transition: all 0.15s;
+  position: relative;
+}
+.tab.active { color: #fff; border-color: transparent; }
+.tab .tab-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-left: 5px; background: #ccc; vertical-align: middle;
+}
+.tab.all-done .tab-dot { background: #4caf50; }
+
+/* Day panels */
+.day-panel { display: none; }
+.day-panel.active { display: block; }
+
+.day-header-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+}
+.day-title { font-size: 1.05rem; font-weight: bold; }
+.day-progress-wrap { display: flex; align-items: center; gap: 8px; }
+.day-track { width: 110px; background: #eee; border-radius: 20px; height: 8px; overflow: hidden; }
+.day-fill  { height: 100%; border-radius: 20px; transition: width 0.35s ease; }
+.day-pct   { font-size: 0.82rem; font-weight: bold; color: #666; min-width: 32px; }
+.reset-day { font-size: 0.75rem; color: #ccc; border: none; background: none; cursor: pointer; }
+.reset-day:hover { color: #e75480; }
+
+/* Activity cards */
+.acts-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+}
+.act-card {
+  background: #fff; border-radius: 14px; padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  display: flex; flex-direction: column; gap: 8px;
+  border: 2px solid transparent; transition: border-color 0.2s, opacity 0.2s;
+  position: relative; overflow: hidden;
+}
+.act-card.done { border-color: #4caf50; opacity: 0.75; }
+.act-card.done::after {
+  content: '?'; position: absolute; top: 10px; right: 12px;
+  font-size: 1.1rem; color: #4caf50; font-weight: bold;
+}
+.act-slot { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.06em; color: #bbb; font-weight: bold; }
+.act-name { font-size: 0.92rem; font-weight: bold; color: #2c2c2c; line-height: 1.3; }
+.act-card.done .act-name { text-decoration: line-through; color: #aaa; }
+.act-tip  { font-size: 0.76rem; color: #888; line-height: 1.4; flex: 1; }
+.act-card.done .act-tip  { color: #ccc; }
+.act-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.skill-pill {
+  font-size: 0.67rem; border-radius: 10px; padding: 3px 9px; font-weight: bold; white-space: nowrap;
+  background: #fce4ec; color: #c2185b;
+}
+.act-card.done .skill-pill { background: #f5f5f5; color: #ccc; }
+.done-btn {
+  border: none; border-radius: 8px; padding: 6px 14px;
+  font-size: 0.78rem; font-weight: bold; cursor: pointer;
+  transition: background 0.15s, transform 0.1s; flex-shrink: 0;
+}
+.done-btn:active { transform: scale(0.96); }
+.done-btn.undone { background: #fce4ec; color: #e75480; }
+.done-btn.undone:hover { background: #f48fb1; color: #fff; }
+.done-btn.is-done { background: #4caf50; color: #fff; }
+.done-btn.is-done:hover { background: #e53935; }
+
+/* Confetti burst (CSS only) */
+@keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.08)} 100%{transform:scale(1)} }
+.act-card.just-done { animation: pop 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>? Weekly Activity Tracker</h1>
+    <p>14-month-old · Click "Done" on each activity as you complete it</p>
+  </div>
+  <button class="reset-all" onclick="resetAll()">? Reset All</button>
+</div>
+
+<div class="overall">
+  <span class="overall-label">Weekly Progress</span>
+  <div class="overall-track"><div class="overall-fill" id="overallFill" style="width:0%"></div></div>
+  <span class="overall-pct" id="overallPct">0%</span>
+</div>
+
+<div class="day-tabs" id="dayTabs"></div>
+<div id="panels"></div>
+
+<script>
+const DAYS = [
+  {
+    name: "Monday", color: "#FFF3CD", barColor: "#f0b429", textColor: "#7a6000",
+    acts: [
+      { slot:"Morning",      name:"Walking Treasure Hunt",         skill:"Gross motor + language",  tip:"Hide a soft toy across the room. Say 'can you find teddy?' and cheer when she gets it!" },
+      { slot:"Post-Nap 1",   name:"Stacking & Knocking Towers",    skill:"Fine motor + cognitive",  tip:"Build 4?5 block towers for her to knock. Name colours as you stack." },
+      { slot:"Afternoon",    name:"Music & Dancing",               skill:"Language + motor",        tip:"Clap, sway, spin. Try Freeze ? pause music and both freeze. She'll giggle!" },
+      { slot:"Pre-Dinner",   name:"Pretend Feeding (doll/teddy)",  skill:"Imitation + language",    tip:"Offer spoon and bowl. Say 'feed teddy!' ? imitation play is big at 14m." },
+    ]
+  },
+  {
+    name: "Tuesday", color: "#D6EAF8", barColor: "#2980b9", textColor: "#154360",
+    acts: [
+      { slot:"Morning",      name:"Finger Painting / Edible Paint",skill:"Fine motor + sensory",    tip:"Edible paint is safe if mouthed. Name colours. Let her smear freely." },
+      { slot:"Post-Nap 1",   name:"Shape Sorter & Nesting Cups",   skill:"Cognitive + fine motor",  tip:"She can try shapes with gentle help now. Celebrate every attempt!" },
+      { slot:"Afternoon",    name:"Playdate / Social Time",        skill:"Social",                  tip:"Parallel play is still normal. Model sharing gently ? don't force it." },
+      { slot:"Pre-Dinner",   name:"Body Parts Book Time",          skill:"Language",                tip:"Ask 'where's your nose?' ? at 14m she'll point to answer. Eyes, ears, tummy, feet!" },
+    ]
+  },
+  {
+    name: "Wednesday", color: "#D5F5E3", barColor: "#27ae60", textColor: "#1a5e36",
+    acts: [
+      { slot:"Morning",      name:"Sensory Bin (sand or pasta)",   skill:"Sensory + fine motor",    tip:"Digging, scooping, pouring. Narrate: 'cold, rough, soft'. Supervise closely." },
+      { slot:"Post-Nap 1",   name:"Push & Walk Obstacle Course",   skill:"Gross motor",             tip:"Set up a simple path with cushions to walk around. Cheer every step!" },
+      { slot:"Afternoon",    name:"Bubble Chasing & Popping",      skill:"Sensory + vision",        tip:"Great for eye-hand coordination. Point at bubbles and name them." },
+      { slot:"Pre-Dinner",   name:"Animal Sounds Book",            skill:"Language",                tip:"Name the animal, make the sound, then pause and wait for her to copy." },
+    ]
+  },
+  {
+    name: "Thursday", color: "#FAE5D3", barColor: "#e67e22", textColor: "#7e3f0a",
+    acts: [
+      { slot:"Morning",      name:"Park Swing & Slide",            skill:"Gross motor + sensory",   tip:"Narrate motion: 'up? down? wheee!' Swinging supports vestibular development." },
+      { slot:"Post-Nap 1",   name:"Ball Throw & Kick Practice",    skill:"Gross motor",             tip:"Roll, throw, and kick a soft ball. Chasing it builds leg strength and balance." },
+      { slot:"Afternoon",    name:"Playdough (squeeze & roll)",    skill:"Fine motor + sensory",    tip:"Show her rolling a playdough snake ? she'll try to copy." },
+      { slot:"Pre-Dinner",   name:"Sorting Colours & Containers",  skill:"Cognitive",               tip:"Sort soft toys or blocks into coloured cups. Name each colour simply." },
+    ]
+  },
+  {
+    name: "Friday", color: "#E8DAEF", barColor: "#8e44ad", textColor: "#4a235a",
+    acts: [
+      { slot:"Morning",      name:"Library Visit / Storytime",     skill:"Language + social",       tip:"Even a short trip builds a love of books. Let her choose which book!" },
+      { slot:"Post-Nap 1",   name:"Climbing Cushion Mountain",     skill:"Gross motor",             tip:"Stack cushions for safe climbing. Hold her hand and narrate 'up, up, up!'" },
+      { slot:"Afternoon",    name:"Puppet Show & Conversation",    skill:"Language + imagination",  tip:"Have puppet talk to her. Pause ? she may babble back. Great for turn-taking." },
+      { slot:"Pre-Dinner",   name:"Dance Party + Freeze Game",     skill:"Motor + listening",       tip:"Pause the music suddenly ? great for listening and self-regulation." },
+    ]
+  },
+  {
+    name: "Saturday", color: "#FCE4EC", barColor: "#e75480", textColor: "#880e4f",
+    acts: [
+      { slot:"Morning",      name:"Farmers Market Outing",         skill:"Social + language",       tip:"Name everything you see and touch. Let her hold safe fruit." },
+      { slot:"Post-Nap 1",   name:"Water & Cup Pouring Play",      skill:"Fine motor + sensory",    tip:"Cups and water tray. Add a few spoons. 30+ minutes of engagement." },
+      { slot:"Afternoon",    name:"Crayon Scribbling",             skill:"Fine motor + creative",   tip:"Chunky crayons on large paper. No need to draw anything ? free expression!" },
+      { slot:"Pre-Dinner",   name:"Family Storytime & Cuddles",    skill:"Language + bonding",      tip:"Reading together as a family is one of the best things you can do." },
+    ]
+  },
+  {
+    name: "Sunday", color: "#E0F7FA", barColor: "#00acc1", textColor: "#00455a",
+    acts: [
+      { slot:"Morning",      name:"Nature Walk ? Name Everything", skill:"Language + sensory",      tip:"Point to trees, flowers, birds, cars. She'll start repeating sounds back!" },
+      { slot:"Post-Nap 1",   name:"Ring Stacking / Bead Threading",skill:"Fine motor + cognitive",  tip:"Threading large rings on a peg builds concentration and hand-eye coordination." },
+      { slot:"Afternoon",    name:"Simple Role Play (tea party)",  skill:"Imitation + social",      tip:"Offer cups and plates. Pretend to drink and eat ? she'll copy and giggle." },
+      { slot:"Pre-Dinner",   name:"Lullaby & Wind-Down Yoga",      skill:"Sensory + calm",          tip:"Gentle stretches and slow songs settle the nervous system for the week ahead." },
+    ]
+  },
+];
+
+const WEEK_KEY = () => {
+  const d = new Date();
+  const jan = new Date(d.getFullYear(), 0, 1);
+  const wk  = Math.ceil((((d - jan) / 86400000) + jan.getDay() + 1) / 7);
+  return `bab14_${d.getFullYear()}_w${wk}`;
+};
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(WEEK_KEY()) || '{}'); } catch { return {}; }
+}
+function saveState(s) {
+  try { localStorage.setItem(WEEK_KEY(), JSON.stringify(s)); } catch {}
+}
+function key(di, ai) { return `${di}_${ai}`; }
+
+let activeDay = new Date().getDay(); // 0=Sun
+// map JS day to DAYS index (Mon=0)
+activeDay = activeDay === 0 ? 6 : activeDay - 1;
+
+function build() {
+  const tabs   = document.getElementById('dayTabs');
+  const panels = document.getElementById('panels');
+  tabs.innerHTML = ''; panels.innerHTML = '';
+
+  const state = loadState();
+
+  DAYS.forEach((day, di) => {
+    const doneCt = day.acts.filter((_, ai) => state[key(di, ai)]).length;
+    const allDone = doneCt === day.acts.length;
+
+    // Tab
+    const tab = document.createElement('button');
+    tab.className = `tab${di === activeDay ? ' active' : ''}${allDone ? ' all-done' : ''}`;
+    tab.style.background = di === activeDay ? day.barColor : '#fff';
+    tab.style.color = di === activeDay ? '#fff' : '#aaa';
+    tab.innerHTML = `${day.name} <span class="tab-dot"></span>`;
+    tab.onclick = () => { activeDay = di; build(); };
+    tabs.appendChild(tab);
+
+    // Panel
+    const panel = document.createElement('div');
+    panel.className = `day-panel${di === activeDay ? ' active' : ''}`;
+
+    const pct = Math.round(doneCt / day.acts.length * 100);
+    panel.innerHTML = `
+      <div class="day-header-row">
+        <div class="day-title" style="color:${day.textColor}">${day.name}</div>
+        <div class="day-progress-wrap">
+          <div class="day-track">
+            <div class="day-fill" style="width:${pct}%;background:${day.barColor}"></div>
+          </div>
+          <span class="day-pct" style="color:${day.textColor}">${doneCt}/${day.acts.length}</span>
+          <button class="reset-day" onclick="resetDay(${di})">? reset</button>
+        </div>
+      </div>
+      <div class="acts-grid" id="grid_${di}"></div>
+    `;
+    panels.appendChild(panel);
+
+    const grid = panel.querySelector(`#grid_${di}`);
+    day.acts.forEach((act, ai) => {
+      const done = !!state[key(di, ai)];
+      const card = document.createElement('div');
+      card.className = `act-card${done ? ' done' : ''}`;
+      card.id = `card_${di}_${ai}`;
+      card.innerHTML = `
+        <div class="act-slot">${act.slot}</div>
+        <div class="act-name">${act.name}</div>
+        <div class="act-tip">${act.tip}</div>
+        <div class="act-footer">
+          <span class="skill-pill">${act.skill}</span>
+          <button class="done-btn ${done ? 'is-done' : 'undone'}" onclick="toggle(${di},${ai})">
+            ${done ? '? Done!' : 'Mark Done'}
+          </button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  });
+
+  updateOverall(state);
+}
+
+function toggle(di, ai) {
+  const state = loadState();
+  const k = key(di, ai);
+  state[k] = !state[k];
+  saveState(state);
+
+  // Quick visual update without full rebuild
+  const card = document.getElementById(`card_${di}_${ai}`);
+  const done = state[k];
+  card.className = `act-card${done ? ' done just-done' : ''}`;
+  setTimeout(() => card.classList.remove('just-done'), 350);
+  const btn = card.querySelector('.done-btn');
+  btn.className = `done-btn ${done ? 'is-done' : 'undone'}`;
+  btn.textContent = done ? '? Done!' : 'Mark Done';
+  card.querySelector('.act-name').className = `act-name${done ? ' done' : ''}`;
+  card.querySelector('.act-tip').className  = `act-tip${done ? ' done' : ''}`;
+  card.querySelector('.skill-pill').className = `skill-pill${done ? ' done' : ''}`;
+
+  // Update day header
+  const day = DAYS[di];
+  const doneCt = day.acts.filter((_, ai2) => state[key(di, ai2)]).length;
+  const pct = Math.round(doneCt / day.acts.length * 100);
+  const panel = document.querySelector(`.day-panel.active`);
+  if (panel) {
+    const fill = panel.querySelector('.day-fill');
+    const lbl  = panel.querySelector('.day-pct');
+    if (fill) fill.style.width = pct + '%';
+    if (lbl)  lbl.textContent = `${doneCt}/${day.acts.length}`;
+  }
+  // Update tab dot
+  const tabs = document.querySelectorAll('.tab');
+  const allDone = doneCt === day.acts.length;
+  if (tabs[di]) tabs[di].classList.toggle('all-done', allDone);
+
+  updateOverall(state);
+}
+
+function updateOverall(state) {
+  let total = 0, done = 0;
+  DAYS.forEach((day, di) => {
+    total += day.acts.length;
+    done  += day.acts.filter((_, ai) => state[key(di, ai)]).length;
+  });
+  const pct = total ? Math.round(done / total * 100) : 0;
+  document.getElementById('overallFill').style.width = pct + '%';
+  document.getElementById('overallPct').textContent  = pct + '%';
+}
+
+function resetDay(di) {
+  if (!confirm(`Reset ${DAYS[di].name}?`)) return;
+  const state = loadState();
+  DAYS[di].acts.forEach((_, ai) => delete state[key(di, ai)]);
+  saveState(state);
+  build();
+}
+
+function resetAll() {
+  if (!confirm('Reset the entire week?')) return;
+  try { localStorage.removeItem(WEEK_KEY()); } catch {}
+  build();
+}
+
+build();
+</script>
+</body>
+</html>
